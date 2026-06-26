@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NYPD: Cyber Detective Exam</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;600;700&family=Share+Tech+Mono&display=swap');
+
+        body {
+            font-family: 'Chakra Petch', sans-serif;
+            background-color: #0b1120;
+            color: #e2e8f0;
+            background-image: 
+                linear-gradient(rgba(14, 20, 31, 0.9) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(14, 20, 31, 0.9) 1px, transparent 1px);
+            background-size: 30px 30px;
+            margin: 0; min-height: 100vh; display: flex; flex-direction: column;
+            user-select: none;
+        }
+
+        .mono { font-family: 'Share Tech Mono', monospace; }
+
+        /* Screens */
+        .screen { display: none; flex: 1; flex-direction: column; justify-content: center; align-items: center; padding: 2rem; width: 100%; max-width: 800px; margin: auto; animation: fade-in 0.4s ease-out; }
+        .screen.active { display: flex; }
+
+        @keyframes fade-in { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+
+        /* UI Elements */
+        .cyber-box { background: rgba(15, 23, 42, 0.85); border: 2px solid #1e3a8a; border-radius: 12px; box-shadow: 0 0 20px rgba(30, 58, 138, 0.5); backdrop-filter: blur(10px); padding: 2rem; width: 100%; text-align: center; }
+        
+        .btn-option { 
+            background: #1e293b; border: 2px solid #3b82f6; color: #f8fafc; font-size: 1.2rem; font-weight: 700; padding: 15px; border-radius: 8px; width: 100%; cursor: pointer; transition: 0.2s; text-align: left; position: relative; overflow: hidden;
+        }
+        .btn-option:hover { background: #2563eb; transform: translateY(-2px); box-shadow: 0 5px 15px rgba(37,99,235,0.4); }
+        .btn-option.correct { background: #059669 !important; border-color: #10b981 !important; color: white !important; transform: scale(1.02); box-shadow: 0 0 20px rgba(16,185,129,0.6) !important; }
+        .btn-option.wrong { background: #b91c1c !important; border-color: #ef4444 !important; color: white !important; opacity: 0.8; animation: shake 0.3s; }
+        .disabled { pointer-events: none; }
+
+        @keyframes shake { 0%,100% {transform:translateX(0);} 25% {transform:translateX(-5px);} 50% {transform:translateX(5px);} 75% {transform:translateX(-5px);} }
+
+        /* Timer Bar */
+        .timer-container { width: 100%; height: 12px; background: #1e293b; border-radius: 10px; overflow: hidden; margin-top: 15px; border: 1px solid #3b82f6;}
+        .timer-bar { height: 100%; width: 100%; background: #10b981; transition: width 0.1s linear, background-color 0.3s; }
+
+        input[type="text"] { background: #0f172a; border: 2px solid #3b82f6; color: #60a5fa; font-size: 1.5rem; text-align: center; padding: 15px; border-radius: 8px; width: 100%; max-width: 400px; outline: none; margin-bottom: 20px; font-family: 'Share Tech Mono', monospace; text-transform: uppercase;}
+        input[type="text"]:focus { border-color: #10b981; box-shadow: 0 0 15px rgba(16,185,129,0.3); }
+
+        .badge-bg { background: linear-gradient(135deg, #fbbf24 0%, #d97706 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; filter: drop-shadow(0 2px 2px rgba(0,0,0,0.8)); }
+    </style>
+</head>
+<body>
+
+    <!-- SCREEN 1: LOGIN -->
+    <div id="login-screen" class="screen active">
+        <i class="fas fa-fingerprint text-7xl text-blue-500 mb-6 drop-shadow-[0_0_15px_rgba(59,130,246,0.8)]"></i>
+        <h1 class="text-4xl md:text-6xl font-bold uppercase tracking-widest text-white mb-2 text-center">NYPD Police Academy</h1>
+        <p class="text-xl text-blue-400 mb-10 mono uppercase">>> Final Cyber Evaluation</p>
+        
+        <div class="cyber-box max-w-lg">
+            <p class="text-slate-300 mb-6 font-semibold">Enter your Detective Name to begin. Points are awarded based on <span class="text-green-400">ACCURACY</span> and <span class="text-yellow-400">SPEED</span>.</p>
+            <input type="text" id="player-name" placeholder="DETECTIVE NAME" maxlength="15" autocomplete="off">
+            <button onclick="startGame()" class="block w-full bg-blue-600 hover:bg-blue-500 text-white font-bold py-4 rounded uppercase tracking-widest transition shadow-[0_0_15px_rgba(37,99,235,0.4)] hover:scale-105">Access Terminal <i class="fas fa-sign-in-alt ml-2"></i></button>
+        </div>
+    </div>
+
+    <!-- SCREEN 2: GAMEPLAY -->
+    <div id="game-screen" class="screen w-full">
+        <!-- Top HUD -->
+        <div class="flex justify-between items-end w-full mb-6 border-b border-blue-800 pb-4">
+            <div class="text-left">
+                <p class="text-xs text-blue-400 uppercase tracking-widest font-bold mb-1">Detective in Field</p>
+                <p class="text-2xl font-bold text-white uppercase" id="hud-name">AGENT NAME</p>
+            </div>
+            <div class="text-center">
+                <p class="text-xs text-slate-400 uppercase tracking-widest font-bold mb-1">Module</p>
+                <p class="text-xl font-bold text-white mono bg-slate-800 px-3 py-1 rounded" id="hud-qnum">01 / 15</p>
+            </div>
+            <div class="text-right">
+                <p class="text-xs text-yellow-400 uppercase tracking-widest font-bold mb-1">Live Score</p>
+                <p class="text-3xl font-black text-yellow-400 mono" id="hud-score">0</p>
+            </div>
+        </div>
+
+        <!-- Question Area -->
+        <div class="cyber-box">
+            <p class="text-blue-400 text-sm font-bold uppercase tracking-widest mb-4 mono text-left" id="q-category">> Analyzing Database...</p>
+            <h2 class="text-2xl md:text-3xl font-bold text-white mb-8 leading-tight" id="question-text">Loading secure question...</h2>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="options-container">
+                <!-- Buttons injected by JS -->
+            </div>
+
+            <!-- Timer -->
+            <div class="mt-8">
+                <div class="flex justify-between text-xs font-bold text-slate-400 mono mb-1">
+                    <span>TIMING INTERFACE</span>
+                    <span id="timer-text">15.00s</span>
+                </div>
+                <div class="timer-container">
+                    <div class="timer-bar" id="timer-bar"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- SCREEN 3: RESULTS -->
+    <div id="result-screen" class="screen">
+        <div class="cyber-box border-yellow-500 shadow-[0_0_30px_rgba(234,179,8,0.3)]">
+            <i class="fas fa-shield-alt text-8xl mb-4 badge-bg mt-4"></i>
+            <h1 class="text-5xl font-black text-white uppercase tracking-widest mb-2" id="res-rank">MASTER DETECTIVE</h1>
+            <p class="text-xl text-yellow-400 mono uppercase mb-8" id="res-name">> AGENT SMITH</p>
+
+            <div class="grid grid-cols-2 gap-6 bg-slate-900 border border-slate-700 p-6 rounded-lg mb-8">
+                <div class="text-center border-r border-slate-700">
+                    <p class="text-sm text-slate-400 font-bold uppercase mb-2">Final Score</p>
+                    <p class="text-5xl font-black text-white mono" id="res-score">14500</p>
+                </div>
+                <div class="text-center">
+                    <p class="text-sm text-slate-400 font-bold uppercase mb-2">Accuracy</p>
+                    <p class="text-5xl font-black text-green-400 mono" id="res-acc">95%</p>
+                </div>
+            </div>
+
+            <p class="text-slate-400 text-sm mb-6 uppercase tracking-wider font-bold"><i class="fas fa-camera text-slate-300 mr-2"></i> Take a screenshot to prove your rank to the Chief!</p>
+            
+            <button onclick="location.reload()" class="bg-slate-700 hover:bg-slate-600 text-white font-bold py-3 px-8 rounded uppercase tracking-widest transition">Retake Exam</button>
+        </div>
+    </div>
+
+
+    <script>
+        // BANCO DE QUESTÕES (Baseado 100% no PDF de Revisão do 8º Ano)
+        const allQuestions = [
+            // Past Simple vs Past Continuous
+            {
+                cat: "Syntax Match // Past Simple x Past Continuous",
+                q: "I __________ my bike when I __________ the suspect in the street.",
+                opts: ["was riding / saw", "rode / was seeing", "was riding / was seeing", "ride / saw"],
+                ans: 0
+            },
+            {
+                cat: "Syntax Match // Past Simple x Past Continuous",
+                q: "They __________ when the Police Chief __________ into the office.",
+                opts: ["were talking / was coming", "talked / came", "were talking / came", "are talking / come"],
+                ans: 2
+            },
+            {
+                cat: "Syntax Match // Past Simple x Past Continuous",
+                q: "While the guard __________, the thief __________ the vault.",
+                opts: ["was sleeping / entered", "slept / was entering", "was sleeping / was entering", "sleeps / enters"],
+                ans: 0
+            },
+            // Contrast Connectors
+            {
+                cat: "Logic Bridge // Contrast Connectors",
+                q: "__________ the heavy storm, the robbers escaped by helicopter.",
+                opts: ["But", "Although", "In spite of", "However"],
+                ans: 2
+            },
+            {
+                cat: "Logic Bridge // Contrast Connectors",
+                q: "The alarms were ringing loud. __________, nobody heard them.",
+                opts: ["Although", "However", "In spite of", "Though"],
+                ans: 1
+            },
+            {
+                cat: "Logic Bridge // Contrast Connectors",
+                q: "__________ he studied all night, he failed the polygraph test.",
+                opts: ["Although", "But", "In spite of", "However"],
+                ans: 0
+            },
+            // Present Perfect vs Simple Past
+            {
+                cat: "Timeline Match // Present Perfect x Simple Past",
+                q: "__________ you ever __________ a famous diamond in real life?",
+                opts: ["Did / see", "Have / saw", "Did / seen", "Have / seen"],
+                ans: 3
+            },
+            {
+                cat: "Timeline Match // Present Perfect x Simple Past",
+                q: "The forensic team __________ the fingerprints yesterday at 9 PM.",
+                opts: ["have found", "found", "has found", "finding"],
+                ans: 1
+            },
+            {
+                cat: "Timeline Match // Present Perfect x Simple Past",
+                q: "We are experts! We __________ to Mexico three times this year.",
+                opts: ["traveled", "did travel", "have traveled", "travels"],
+                ans: 2
+            },
+            // Reporting Verbs
+            {
+                cat: "Speech Conversion // Reporting Verbs",
+                q: "Boss: 'Don't forget to lock the door.' \n>> The boss __________ me to lock the door.",
+                opts: ["encouraged", "reminded", "invited", "advised"],
+                ans: 1
+            },
+            {
+                cat: "Speech Conversion // Reporting Verbs",
+                q: "Partner: 'You should run away. It's dangerous!' \n>> The partner __________ him to run away.",
+                opts: ["advised", "reminded", "invited", "encouraged"],
+                ans: 0
+            },
+            {
+                cat: "Speech Conversion // Reporting Verbs",
+                q: "Friend: 'Keep going! You can win this case!' \n>> The friend __________ him to keep going.",
+                opts: ["asked", "invited", "reminded", "encouraged"],
+                ans: 3
+            },
+            // Emphasizing Comparatives
+            {
+                cat: "Data Evaluation // Emphasizing Comparatives",
+                q: "A sports car can reach 300km/h. A bike reaches 30km/h.\n>> A sports car is __________ faster than a bike.",
+                opts: ["a bit", "just", "far", "little"],
+                ans: 2
+            },
+            {
+                cat: "Data Evaluation // Emphasizing Comparatives",
+                q: "Detective A scored 95%. Detective B scored 94%.\n>> Detective A's score is __________ higher than B's.",
+                opts: ["much", "a bit", "far", "very"],
+                ans: 1
+            },
+            {
+                cat: "Data Evaluation // Emphasizing Comparatives",
+                q: "The safe weighs 5,000 kg. The backpack weighs 5 kg.\n>> The safe is __________ heavier than the backpack.",
+                opts: ["a bit", "much", "just", "slightly"],
+                ans: 1
+            }
+        ];
+
+        // GAME STATE
+        let questions = [];
+        let currentQIndex = 0;
+        let score = 0;
+        let correctCount = 0;
+        let playerName = "";
+        
+        let timerInterval;
+        let timeRemaining = 15; // Segundos
+
+        // Embaralha um Array (Fisher-Yates)
+        function shuffle(array) {
+            let currentIndex = array.length, randomIndex;
+            while (currentIndex !== 0) {
+                randomIndex = Math.floor(Math.random() * currentIndex);
+                currentIndex--;
+                [array[currentIndex], array[randomIndex]] = [array[randomIndex], array[currentIndex]];
+            }
+            return array;
+        }
+
+        // Função Init
+        function startGame() {
+            const inputName = document.getElementById('player-name').value.trim();
+            if(inputName === "") {
+                alert("Please enter a Detective Name to log in.");
+                return;
+            }
+            playerName = inputName.toUpperCase();
+            
+            // Setup
+            score = 0;
+            correctCount = 0;
+            currentQIndex = 0;
+            
+            // Copia o banco de questoes e embaralha a ordem delas pro aluno não decorar se jogar 2x
+            questions = shuffle([...allQuestions]);
+            
+            // Muda tela
+            document.getElementById('login-screen').classList.remove('active');
+            document.getElementById('game-screen').classList.add('active');
+            
+            document.getElementById('hud-name').innerText = "AGT: " + playerName;
+            updateHud();
+            
+            loadQuestion();
+        }
+
+        function updateHud() {
+            document.getElementById('hud-score').innerText = score.toLocaleString('en-US');
+            document.getElementById('hud-qnum').innerText = `${String(currentQIndex + 1).padStart(2,'0')} / ${questions.length}`;
+        }
+
+        function loadQuestion() {
+            const qObj = questions[currentQIndex];
+            
+            document.getElementById('q-category').innerText = `>> Module: ${qObj.cat}`;
+            document.getElementById('question-text').innerText = qObj.q;
+            
+            const cont = document.getElementById('options-container');
+            cont.innerHTML = ""; // limpa
+
+            // Render Options
+            qObj.opts.forEach((optText, i) => {
+                const btn = document.createElement('button');
+                btn.className = "btn-option";
+                btn.innerHTML = `<span class="text-blue-500 mr-2 mono">[${String.fromCharCode(65+i)}]</span> ${optText}`;
+                btn.onclick = () => selectAnswer(i, btn);
+                cont.appendChild(btn);
+            });
+
+            startTimer();
+        }
+
+        function startTimer() {
+            clearInterval(timerInterval);
+            timeRemaining = 15000; // Tratado em ms para fluidez na barra
+            
+            const bar = document.getElementById('timer-bar');
+            const txt = document.getElementById('timer-text');
+            
+            bar.style.width = '100%';
+            bar.style.backgroundColor = '#10b981'; // green
+
+            let lastTime = performance.now();
+
+            timerInterval = setInterval(() => {
+                const now = performance.now();
+                const delta = now - lastTime;
+                lastTime = now;
+                timeRemaining -= delta;
+
+                // Update visual
+                const percentage = (timeRemaining / 15000) * 100;
+                bar.style.width = percentage + '%';
+                txt.innerText = (Math.max(0, timeRemaining) / 1000).toFixed(2) + "s";
+
+                // Alerta Vermelho faltando 5 segundos
+                if(percentage <= 33) {
+                    bar.style.backgroundColor = '#ef4444'; // red
+                } else if (percentage <= 66) {
+                    bar.style.backgroundColor = '#f59e0b'; // yellow
+                }
+
+                if (timeRemaining <= 0) {
+                    clearInterval(timerInterval);
+                    handleTimeout();
+                }
+            }, 16); // ~60fps
+        }
+
+        function selectAnswer(selectedIndex, btnElement) {
+            clearInterval(timerInterval);
+            
+            const qObj = questions[currentQIndex];
+            const buttons = document.querySelectorAll('.btn-option');
+            
+            // Block further clicks
+            buttons.forEach(b => b.classList.add('disabled'));
+
+            const isCorrect = (selectedIndex === qObj.ans);
+            
+            if (isCorrect) {
+                btnElement.classList.add('correct');
+                correctCount++;
+                // Calculo de Score: 1000 base + bônus de speed (50 pts por seg)
+                const secLeft = timeRemaining / 1000;
+                const earned = Math.floor(1000 + (secLeft * 50));
+                
+                // Animate Score Increment
+                let startScore = score;
+                score += earned;
+                animateScore(startScore, score);
+
+            } else {
+                btnElement.classList.add('wrong');
+                // Mostra qual era a certa
+                buttons[qObj.ans].classList.add('correct');
+            }
+
+            // Proxima questão apos breve pause
+            setTimeout(() => {
+                currentQIndex++;
+                if (currentQIndex < questions.length) {
+                    updateHud();
+                    loadQuestion();
+                } else {
+                    endGame();
+                }
+            }, 1800); // 1.8 segundos pro aluno ver se errou/acertou
+        }
+
+        function handleTimeout() {
+            // Tempo estourou
+            const buttons = document.querySelectorAll('.btn-option');
+            buttons.forEach(b => b.classList.add('disabled'));
+            
+            // Mostra a correta
+            const correctIndex = questions[currentQIndex].ans;
+            buttons[correctIndex].classList.add('correct');
+
+            setTimeout(() => {
+                currentQIndex++;
+                if (currentQIndex < questions.length) {
+                    updateHud();
+                    loadQuestion();
+                } else {
+                    endGame();
+                }
+            }, 1800);
+        }
+
+        // Animação de contagem girando o Score visualmente
+        function animateScore(start, end) {
+            const duration = 1000; // 1s animacao
+            const obj = document.getElementById('hud-score');
+            let startTimestamp = null;
+            const step = (timestamp) => {
+                if (!startTimestamp) startTimestamp = timestamp;
+                const progress = Math.min((timestamp - startTimestamp) / duration, 1);
+                obj.innerText = Math.floor(progress * (end - start) + start).toLocaleString('en-US');
+                if (progress < 1) {
+                    window.requestAnimationFrame(step);
+                }
+            };
+            window.requestAnimationFrame(step);
+        }
+
+        function endGame() {
+            document.getElementById('game-screen').classList.remove('active');
+            
+            // Set values
+            document.getElementById('res-name').innerText = `> AGT. ${playerName}`;
+            document.getElementById('res-score').innerText = score.toLocaleString('en-US');
+            
+            const accuracy = Math.round((correctCount / questions.length) * 100);
+            document.getElementById('res-acc').innerText = accuracy + "%";
+            
+            // Logica do Ranking pelo Acerto
+            const rankLabel = document.getElementById('res-rank');
+            if(accuracy === 100) rankLabel.innerText = "CHIEF OF POLICE";
+            else if (accuracy >= 80) rankLabel.innerText = "MASTER DETECTIVE";
+            else if (accuracy >= 60) rankLabel.innerText = "FIELD AGENT";
+            else rankLabel.innerText = "ROOKIE";
+
+            // Se foi ruim, o badge e a acuracia ficam laranjas/vermelhos
+            if(accuracy < 60) {
+                document.getElementById('res-acc').classList.replace('text-green-400', 'text-red-500');
+            }
+
+            document.getElementById('result-screen').classList.add('active');
+        }
+
+    </script>
+</body>
+</html>
