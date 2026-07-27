@@ -102,7 +102,7 @@
             <div class="mt-8">
                 <div class="flex justify-between text-xs font-bold text-slate-400 mono mb-1">
                     <span>TIMING INTERFACE</span>
-                    <span id="timer-text">15.00s</span>
+                    <span id="timer-text">30.00s</span>
                 </div>
                 <div class="timer-container">
                     <div class="timer-bar" id="timer-bar"></div>
@@ -329,7 +329,7 @@
                 timeRemaining -= delta;
 
                 // Update visual
-                const percentage = (timeRemaining / 15000) * 100;
+                const percentage = (timeRemaining / 30000) * 100;
                 bar.style.width = percentage + '%';
                 txt.innerText = (Math.max(0, timeRemaining) / 1000).toFixed(2) + "s";
 
